@@ -23,6 +23,7 @@ tmp_*.ogg
 # Logs
 *.log
 log.txt
+system_logs_export.txt
 
 # Telethon Sessions (credentials)
 *.session
