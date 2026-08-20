@@ -14,15 +14,18 @@ def create_agent(
     agent_name: str,
     model_name: str,
     system_prompt_builder,
-    tools: list,
     checkpointer,
+    read_tools: list = None,
+    write_tools: list = None,
     max_iterations: int = 10,
     rate_limit_min: int = 10,
     rate_limit_hour: int = 100,
-    read_tool_names: list = None,
-    write_tool_names: list = None,
 ) -> dict:
     """Factory to create a LangGraph agent with specific tools and configuration."""
+    read_tools = read_tools or []
+    write_tools = write_tools or []
+    tools = read_tools + write_tools
+    write_names = {t.name for t in write_tools}
     
     llm = ChatOpenAI(
         model=model_name,
@@ -35,12 +38,6 @@ def create_agent(
         }
     )
     llm_with_tools = llm.bind_tools(tools) if tools else llm
-
-    read_names = set(read_tool_names or [])
-    write_names = set(write_tool_names or [])
-    
-    read_tools = [t for t in tools if t.name in read_names]
-    write_tools = [t for t in tools if t.name in write_names]
     
     # 1. Memory Manager Node (pre-LLM)
     async def memory_manager(state: AgentState):

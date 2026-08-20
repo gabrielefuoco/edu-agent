@@ -11,8 +11,8 @@ from tools.write_tools import (
 from tools.diario_tools import aggiungi_nota_utente, esporta_diari_docx
 
 def create_segretario(checkpointer):
-    tools = [
-        cerca_utenti, leggi_storico_sessioni, leggi_agenda,
+    read_tools = [cerca_utenti, leggi_storico_sessioni, leggi_agenda]
+    write_tools = [
         registra_sessione, pianifica_sessione, crea_utente,
         elimina_utente, modifica_utente, elimina_sessione_pianificata,
         modifica_sessione_pianificata, modifica_sessione_passata,
@@ -24,17 +24,10 @@ def create_segretario(checkpointer):
         agent_name="segretario",
         model_name=os.getenv("OPENROUTER_MODEL", "qwen/qwen3.7-flash"),
         system_prompt_builder=build_segretario_prompt,
-        tools=tools,
         checkpointer=checkpointer,
+        read_tools=read_tools,
+        write_tools=write_tools,
         max_iterations=10,
         rate_limit_min=10,
         rate_limit_hour=100,
-        read_tool_names=["cerca_utenti", "leggi_storico_sessioni", "leggi_agenda"],
-        write_tool_names=[
-            "registra_sessione", "pianifica_sessione", "crea_utente",
-            "elimina_utente", "modifica_utente", "elimina_sessione_pianificata",
-            "modifica_sessione_pianificata", "modifica_sessione_passata",
-            "elimina_sessione_passata", "aggiungi_nota_utente",
-            "modifica_nota_utente", "elimina_nota_utente", "esporta_diari_docx"
-        ],
     )
