@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from database.connection import get_collection
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from utils.logger import logger
 
 def create_agent(
     agent_name: str,
