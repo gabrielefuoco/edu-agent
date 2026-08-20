@@ -1,19 +1,25 @@
 import os
+from dotenv import load_dotenv
 from groq import AsyncGroq
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
 
-groq_client = AsyncGroq(api_key=os.getenv("GROQ_API_KEY"))
-llm = ChatOpenAI(
-    model=os.getenv("OPENROUTER_MODEL", "qwen/qwen3.7-flash"),
-    api_key=os.getenv("OPENROUTER_API_KEY"),
-    base_url="https://openrouter.ai/api/v1",
-    temperature=0,
-    default_headers={
-        "HTTP-Referer": "https://github.com/gabrielefuoco/edu-agent",
-        "X-Title": "EduAgent",
-    }
-)
+load_dotenv()
+
+def get_groq_client():
+    return AsyncGroq(api_key=os.getenv("GROQ_API_KEY"))
+
+def get_llm():
+    return ChatOpenAI(
+        model=os.getenv("OPENROUTER_MODEL", "qwen/qwen3.7-flash"),
+        api_key=os.getenv("OPENROUTER_API_KEY") or "mock_key",
+        base_url="https://openrouter.ai/api/v1",
+        temperature=0,
+        default_headers={
+            "HTTP-Referer": "https://github.com/gabrielefuoco/edu-agent",
+            "X-Title": "EduAgent",
+        }
+    )
 
 async def transcribe_audio(file_path: str, known_names: list[str] = None) -> str:
     """Trascrive audio con Groq Whisper, iniettando nomi noti come contesto."""
@@ -28,8 +34,9 @@ async def transcribe_audio(file_path: str, known_names: list[str] = None) -> str
         f"{names_hint}"
     )
     
+    client = get_groq_client()
     with open(file_path, "rb") as file:
-        transcription = await groq_client.audio.transcriptions.create(
+        transcription = await client.audio.transcriptions.create(
             file=(file_path, file.read()),
             model="whisper-large-v3",
             language="it",
@@ -48,6 +55,7 @@ async def summarize_progress(history_texts: list[str], user_name: str) -> str:
         f"Diari:\n{combined_text}"
     )
     
+    llm = get_llm()
     response = await llm.ainvoke([HumanMessage(content=prompt)])
     return response.content
 

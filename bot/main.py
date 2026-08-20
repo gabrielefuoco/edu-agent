@@ -4,10 +4,12 @@ import sys
 
 # Aggiunge la root folder al path di python per risolvere l'errore ModuleNotFoundError su Render
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from dotenv import load_dotenv
+load_dotenv()
+
 from aiogram import Bot, Dispatcher
 from aiogram.types import BotCommand
 from aiohttp import web
-from dotenv import load_dotenv
 
 from bot.middlewares import AuthMiddleware
 from bot.scheduler import setup_scheduler
@@ -17,8 +19,6 @@ from database.connection import get_checkpointer, get_all_group_configs, migrate
 from agents.segretario import create_segretario
 from agents.diario import create_diario_agent
 from utils.logger import logger
-
-load_dotenv()
 
 import hmac
 import hashlib
