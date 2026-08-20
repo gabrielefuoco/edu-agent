@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 from bot.middlewares import AuthMiddleware
 from bot.scheduler import setup_scheduler
-from bot.handlers import commands, progress, router as topic_router, callbacks
+from bot.handlers import commands, router as topic_router, callbacks
 from bot.main_registry import AGENT_REGISTRY
 from database.connection import get_checkpointer, get_all_group_configs, migrate_old_config, get_collection
 from agents.segretario import create_segretario
@@ -156,7 +156,6 @@ async def main():
     
     # Routers
     dp.include_router(commands.router)
-    dp.include_router(progress.router)
     dp.include_router(callbacks.router)
     dp.include_router(topic_router.router)
     
