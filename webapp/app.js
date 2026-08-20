@@ -42,20 +42,23 @@ function renderTable(sessions) {
     }
 
     sessions.forEach(s => {
-        const p = s.parsed || {};
+        const giorno = s.data || '';
+        const ore = s.ore_svolte !== undefined ? s.ore_svolte : '';
+        const utente = s.utente_id || '';
+        const attivita = s.testo_riassunto || '';
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td class="whitespace-nowrap py-2 pl-4 pr-3 text-gray-900">
-                <div class="edit-cell" contenteditable="true" data-id="${s._id}" data-field="Giorno">${p.Giorno || ''}</div>
+                <div class="edit-cell" contenteditable="true" data-id="${s._id}" data-field="Giorno">${giorno}</div>
             </td>
             <td class="whitespace-nowrap px-3 py-2 text-gray-900">
-                <div class="edit-cell" contenteditable="true" data-id="${s._id}" data-field="Ore">${p.Ore || ''}</div>
+                <div class="edit-cell" contenteditable="true" data-id="${s._id}" data-field="Ore">${ore}</div>
             </td>
             <td class="whitespace-nowrap px-3 py-2 text-gray-900">
-                <div class="edit-cell" contenteditable="true" data-id="${s._id}" data-field="Utente">${p.Utente || ''}</div>
+                <div class="edit-cell" contenteditable="true" data-id="${s._id}" data-field="Utente">${utente}</div>
             </td>
             <td class="px-3 py-2 text-gray-900">
-                <div class="edit-cell" contenteditable="true" data-id="${s._id}" data-field="Attività svolte">${p['Attività svolte'] || ''}</div>
+                <div class="edit-cell" contenteditable="true" data-id="${s._id}" data-field="Attività svolte">${attivita}</div>
             </td>
         `;
         tableBody.appendChild(tr);

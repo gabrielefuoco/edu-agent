@@ -13,7 +13,7 @@ from bot.middlewares import AuthMiddleware
 from bot.scheduler import setup_scheduler
 from bot.handlers import commands, progress, router as topic_router, callbacks
 from bot.main_registry import AGENT_REGISTRY
-from database.connection import get_checkpointer, get_all_group_configs, migrate_old_config
+from database.connection import get_checkpointer, get_all_group_configs, migrate_old_config, get_collection
 from agents.segretario import create_segretario
 from agents.diario import create_diario_agent
 from utils.logger import logger
@@ -24,7 +24,7 @@ import hmac
 import hashlib
 from urllib.parse import parse_qsl
 import json
-from motor.motor_asyncio import AsyncIOMotorClient
+from bson import ObjectId
 
 async def health_check(request):
     return web.Response(text="Bot is running!")
@@ -54,14 +54,7 @@ async def api_get_sessions(request):
         return web.json_response({"error": "Unauthorized"}, status=401)
         
     user_id = str(user_data.get("id"))
-    
-    # Nessun blocco: tutti possono accedere ai propri dati
-
-    mongo_uri = os.getenv("MONGODB_URI")
-    client = AsyncIOMotorClient(mongo_uri)
-    db = client[f"edu_agent_{user_id}"]
-    col = db["diario_sessioni"]
-    
+    col = await get_collection("diario_sessioni", uid=user_id)
     sessions = await col.find().sort("data", -1).to_list(length=100)
     
     for s in sessions:
@@ -69,7 +62,6 @@ async def api_get_sessions(request):
         if "timestamp" in s:
             s["timestamp"] = s["timestamp"].isoformat()
             
-    client.close()
     return web.json_response({"sessions": sessions})
 
 async def api_update_session(request):
@@ -85,15 +77,11 @@ async def api_update_session(request):
     
     try:
         body = await request.json()
-    except:
+    except Exception:
         return web.json_response({"error": "Invalid JSON"}, status=400)
         
-    mongo_uri = os.getenv("MONGODB_URI")
-    client = AsyncIOMotorClient(mongo_uri)
-    db = client[f"edu_agent_{user_id}"]
-    col = db["diario_sessioni"]
+    col = await get_collection("diario_sessioni", uid=user_id)
     
-    from bson import ObjectId
     try:
         obj_id = ObjectId(session_id)
         update_data = {
@@ -108,10 +96,8 @@ async def api_update_session(request):
         if update_data:
             await col.update_one({"_id": obj_id}, {"$set": update_data})
             
-        client.close()
         return web.json_response({"status": "success"})
     except Exception as e:
-        client.close()
         return web.json_response({"error": str(e)}, status=500)
 
 async def start_web_server():
