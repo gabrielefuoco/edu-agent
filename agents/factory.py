@@ -27,9 +27,14 @@ def create_agent(
     tools = read_tools + write_tools
     write_names = {t.name for t in write_tools}
     
+    api_key = os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        logger.error("⚠️ ATTENZIONE: OPENROUTER_API_KEY non trovata nelle variabili d'ambiente!")
+        api_key = "MISSING_KEY"
+    
     llm = ChatOpenAI(
         model=model_name,
-        api_key=os.getenv("OPENROUTER_API_KEY"),
+        api_key=api_key,
         base_url="https://openrouter.ai/api/v1",
         temperature=0,
         default_headers={
