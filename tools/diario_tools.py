@@ -1,20 +1,20 @@
 import re
 from typing import Optional
 from langchain_core.tools import tool
-from pydantic import BaseModel, Field
 from langchain_core.runnables import RunnableConfig
 from database.connection import get_collection
 from bson import ObjectId
 
-class AggiungiNotaArgs(BaseModel):
-    nome_utente: str = Field(description="Il nome dell'utente")
-    nota_testuale: str = Field(description="Il testo della nota")
-
-@tool(args_schema=AggiungiNotaArgs)
+@tool
 async def aggiungi_nota_utente(nome_utente: str, nota_testuale: str, config: RunnableConfig) -> str:
-    """Aggiunge una nuova nota episodica a un utente per tracciare progressi o avvenimenti."""
+    """Aggiunge una nuova nota episodica a un utente per tracciare progressi o avvenimenti.
+
+    Args:
+        nome_utente: Il nome dell'utente.
+        nota_testuale: Il testo della nota.
+    """
     uid = config["configurable"]["user_id"]
-    col_utenti = await get_collection(f"utenti", uid)
+    col_utenti = await get_collection("utenti", uid)
     pattern = re.compile(f'^{re.escape(nome_utente)}$', re.IGNORECASE)
     
     user = await col_utenti.find_one({"nome": {"$regex": pattern}})
@@ -31,17 +31,18 @@ async def aggiungi_nota_utente(nome_utente: str, nota_testuale: str, config: Run
     )
     return f"Nota (ID {new_id}) aggiunta con successo all'utente {user['nome']}."
 
-class SalvaDiarioArgs(BaseModel):
-    data: str = Field(description="Data del diario in formato YYYY-MM-DD")
-    utente: str = Field(description="Nome dell'utente")
-    testo_generato: str = Field(description="Il testo formattato del diario di bordo")
-    note_estratte: list[str] = Field(default=[], description="Elenco opzionale di note estratte automaticamente")
+@tool
+async def salva_diario_bordo(data: str, utente: str, testo_generato: str, config: RunnableConfig, note_estratte: Optional[list[str]] = None) -> str:
+    """Salva un diario di bordo nel database. Deve essere approvato dall'operatore.
 
-@tool(args_schema=SalvaDiarioArgs)
-async def salva_diario_bordo(data: str, utente: str, testo_generato: str, config: RunnableConfig, note_estratte: list[str] = None) -> str:
-    """Salva un diario di bordo nel database. Deve essere approvato dall'operatore."""
+    Args:
+        data: Data del diario in formato YYYY-MM-DD.
+        utente: Nome dell'utente.
+        testo_generato: Il testo formattato del diario di bordo.
+        note_estratte: Elenco opzionale di note estratte automaticamente.
+    """
     uid = config["configurable"]["user_id"]
-    col_diari = await get_collection(f"diari_bordo", uid)
+    col_diari = await get_collection("diari_bordo", uid)
     
     doc = {
         "data": data,
@@ -54,15 +55,16 @@ async def salva_diario_bordo(data: str, utente: str, testo_generato: str, config
     await col_diari.insert_one(doc)
     return f"Diario di bordo salvato con successo per {utente} il {data}."
 
-class ModificaDiarioArgs(BaseModel):
-    id_diario: str = Field(description="L'ID del diario da modificare (recuperato tramite leggi_diari_bordo)")
-    nuovo_testo: str = Field(description="Il nuovo testo completo del diario")
-
-@tool(args_schema=ModificaDiarioArgs)
+@tool
 async def modifica_diario_bordo(id_diario: str, nuovo_testo: str, config: RunnableConfig) -> str:
-    """Modifica (sovrascrive) un diario di bordo esistente."""
+    """Modifica (sovrascrive) un diario di bordo esistente.
+
+    Args:
+        id_diario: L'ID del diario da modificare (recuperato tramite leggi_diari_bordo).
+        nuovo_testo: Il nuovo testo completo del diario.
+    """
     uid = config["configurable"]["user_id"]
-    col_diari = await get_collection(f"diari_bordo", uid)
+    col_diari = await get_collection("diari_bordo", uid)
     
     try:
         obj_id = ObjectId(id_diario)
@@ -74,14 +76,15 @@ async def modifica_diario_bordo(id_diario: str, nuovo_testo: str, config: Runnab
         return f"Errore: Diario con ID '{id_diario}' non trovato."
     return f"✅ Diario di bordo (ID {id_diario}) modificato con successo."
 
-class EliminaDiarioArgs(BaseModel):
-    id_diario: str = Field(description="L'ID del diario da eliminare")
-
-@tool(args_schema=EliminaDiarioArgs)
+@tool
 async def elimina_diario_bordo(id_diario: str, config: RunnableConfig) -> str:
-    """Elimina definitivamente un diario di bordo."""
+    """Elimina definitivamente un diario di bordo.
+
+    Args:
+        id_diario: L'ID del diario da eliminare.
+    """
     uid = config["configurable"]["user_id"]
-    col_diari = await get_collection(f"diari_bordo", uid)
+    col_diari = await get_collection("diari_bordo", uid)
     
     try:
         obj_id = ObjectId(id_diario)
@@ -93,15 +96,15 @@ async def elimina_diario_bordo(id_diario: str, config: RunnableConfig) -> str:
         return f"Errore: Diario con ID '{id_diario}' non trovato."
     return f"🗑️ Diario di bordo (ID {id_diario}) eliminato con successo."
 
+@tool
+async def esporta_diari_docx(config: RunnableConfig, utente: Optional[str] = None, data_inizio: Optional[str] = None, data_fine: Optional[str] = None) -> str:
+    """Esporta i diari di bordo in formato Word (.docx) e li invia direttamente all'utente in chat. Usa questo tool quando l'utente ti chiede di scaricare o esportare i diari.
 
-class EsportaDiariArgs(BaseModel):
-    utente: Optional[str] = Field(default=None, description="Nome dell'utente di cui esportare i diari (opzionale, se vuoto esporta tutti)")
-    data_inizio: Optional[str] = Field(default=None, description="Data di inizio in formato YYYY-MM-DD (opzionale)")
-    data_fine: Optional[str] = Field(default=None, description="Data di fine in formato YYYY-MM-DD (opzionale)")
-
-@tool(args_schema=EsportaDiariArgs)
-async def esporta_diari_docx(config: RunnableConfig, utente: str = None, data_inizio: str = None, data_fine: str = None) -> str:
-    """Esporta i diari di bordo in formato Word (.docx) e li invia direttamente all'utente in chat. Usa questo tool quando l'utente ti chiede di scaricare o esportare i diari."""
+    Args:
+        utente: Nome dell'utente di cui esportare i diari (opzionale).
+        data_inizio: Data di inizio in formato YYYY-MM-DD (opzionale).
+        data_fine: Data di fine in formato YYYY-MM-DD (opzionale).
+    """
     from services.export_docx_service import export_diari_to_docx
     import os
     from aiogram.types import FSInputFile

@@ -1,23 +1,23 @@
 import re
 from typing import Optional
 from langchain_core.tools import tool
-from pydantic import BaseModel, Field
 from langchain_core.runnables import RunnableConfig
 from database.connection import get_collection
 from bson import ObjectId
 
-class RegistraSessioneArgs(BaseModel):
-    Giorno: str = Field(description="Data in formato YYYY-MM-DD", pattern=r"^\d{4}-\d{2}-\d{2}$")
-    Ore: float = Field(description="Ore svolte")
-    Utente: str = Field(description="Nome dell'utente")
-    Luogo: Optional[str] = Field(default=None, description="Luogo dell'incontro")
-    Attivita_svolte: str = Field(description="Riassunto delle attività")
+@tool
+async def registra_sessione(Giorno: str, Ore: float, Utente: str, Attivita_svolte: str, config: RunnableConfig, Luogo: Optional[str] = None) -> str:
+    """Salva una sessione GIA' AVVENUTA in passato o nella giornata di oggi.
 
-@tool(args_schema=RegistraSessioneArgs)
-async def registra_sessione(Giorno: str, Ore: float, Utente: str, Attivita_svolte: str, config: RunnableConfig, Luogo: str = None) -> str:
-    """Salva una sessione GIA' AVVENUTA in passato o nella giornata di oggi."""
+    Args:
+        Giorno: Data in formato YYYY-MM-DD.
+        Ore: Ore svolte (es. 1.5 o 2).
+        Utente: Nome dell'utente.
+        Attivita_svolte: Riassunto delle attività svolte.
+        Luogo: Luogo dell'incontro (opzionale).
+    """
     uid = config["configurable"]["user_id"]
-    col_sessioni = await get_collection(f"diario_sessioni", uid)
+    col_sessioni = await get_collection("diario_sessioni", uid)
     
     doc = {
         "data": Giorno,
@@ -29,18 +29,19 @@ async def registra_sessione(Giorno: str, Ore: float, Utente: str, Attivita_svolt
     await col_sessioni.insert_one(doc)
     return f"✅ Sessione per {Utente} registrata il {Giorno} ({Ore}h)."
 
-class PianificaSessioneArgs(BaseModel):
-    Data: str = Field(description="Data in formato YYYY-MM-DD", pattern=r"^\d{4}-\d{2}-\d{2}$")
-    Ora_Inizio: str = Field(description="Ora inizio HH:MM", pattern=r"^\d{2}:\d{2}$")
-    Ora_Fine: str = Field(description="Ora fine HH:MM", pattern=r"^\d{2}:\d{2}$")
-    Utente: str = Field(description="Nome dell'utente")
-    Luogo: Optional[str] = Field(default=None, description="Luogo")
+@tool
+async def pianifica_sessione(Data: str, Ora_Inizio: str, Ora_Fine: str, Utente: str, config: RunnableConfig, Luogo: Optional[str] = None) -> str:
+    """Pianifica un appuntamento FUTURO in agenda.
 
-@tool(args_schema=PianificaSessioneArgs)
-async def pianifica_sessione(Data: str, Ora_Inizio: str, Ora_Fine: str, Utente: str, config: RunnableConfig, Luogo: str = None) -> str:
-    """Pianifica un appuntamento FUTURO in agenda."""
+    Args:
+        Data: Data in formato YYYY-MM-DD.
+        Ora_Inizio: Ora inizio HH:MM.
+        Ora_Fine: Ora fine HH:MM.
+        Utente: Nome dell'utente.
+        Luogo: Luogo dell'appuntamento (opzionale).
+    """
     uid = config["configurable"]["user_id"]
-    col_prog = await get_collection(f"programmazione", uid)
+    col_prog = await get_collection("programmazione", uid)
     
     doc = {
         "data": Data,
@@ -52,16 +53,17 @@ async def pianifica_sessione(Data: str, Ora_Inizio: str, Ora_Fine: str, Utente: 
     await col_prog.insert_one(doc)
     return f"✅ Appuntamento pianificato per {Utente} il {Data} dalle {Ora_Inizio} alle {Ora_Fine}."
 
-class CreaUtenteArgs(BaseModel):
-    nome: str = Field(description="Nome e cognome dell'utente")
-    ore_settimanali: float = Field(default=0, description="Ore settimanali previste")
-    preferenze: Optional[str] = Field(default="", description="Preferenze dell'utente")
-
-@tool(args_schema=CreaUtenteArgs)
+@tool
 async def crea_utente(nome: str, config: RunnableConfig, ore_settimanali: float = 0, preferenze: str = "") -> str:
-    """Crea un nuovo utente. Usalo SOLO se l'utente non è nella lista."""
+    """Crea un nuovo utente. Usalo SOLO se l'utente non è nella lista.
+
+    Args:
+        nome: Nome e cognome dell'utente.
+        ore_settimanali: Ore settimanali previste (default 0).
+        preferenze: Preferenze generali dell'utente.
+    """
     uid = config["configurable"]["user_id"]
-    col_utenti = await get_collection(f"utenti", uid)
+    col_utenti = await get_collection("utenti", uid)
     pattern = re.compile(f'^{re.escape(nome)}$', re.IGNORECASE)
     
     existing = await col_utenti.find_one({"nome": {"$regex": pattern}})
@@ -77,16 +79,17 @@ async def crea_utente(nome: str, config: RunnableConfig, ore_settimanali: float 
     await col_utenti.insert_one(doc)
     return f"✅ Utente {nome} creato con successo."
 
-class EliminaSessionePianificataArgs(BaseModel):
-    Data: str = Field(description="Data dell'appuntamento (YYYY-MM-DD)", pattern=r"^\d{4}-\d{2}-\d{2}$")
-    Ora_Inizio: str = Field(description="Ora di inizio dell'appuntamento (HH:MM)", pattern=r"^\d{2}:\d{2}$")
-    Utente: str = Field(description="Nome dell'utente")
-
-@tool(args_schema=EliminaSessionePianificataArgs)
+@tool
 async def elimina_sessione_pianificata(Data: str, Ora_Inizio: str, Utente: str, config: RunnableConfig) -> str:
-    """Annulla e rimuove un appuntamento futuro precedentemente pianificato."""
+    """Annulla e rimuove un appuntamento futuro precedentemente pianificato.
+
+    Args:
+        Data: Data dell'appuntamento (YYYY-MM-DD).
+        Ora_Inizio: Ora di inizio dell'appuntamento (HH:MM).
+        Utente: Nome dell'utente.
+    """
     uid = config["configurable"]["user_id"]
-    col_prog = await get_collection(f"programmazione", uid)
+    col_prog = await get_collection("programmazione", uid)
     pattern = re.compile(f'^{re.escape(Utente)}$', re.IGNORECASE)
     
     res = await col_prog.delete_one({"data": Data, "ora_inizio": Ora_Inizio, "utente_id": {"$regex": pattern}})
@@ -95,17 +98,18 @@ async def elimina_sessione_pianificata(Data: str, Ora_Inizio: str, Utente: str, 
     else:
         return f"⚠️ Nessun appuntamento trovato."
 
-class ModificaUtenteArgs(BaseModel):
-    nome_utente: str = Field(description="Nome esatto dell'utente da modificare")
-    nuovo_nome: Optional[str] = Field(default=None, description="Nuovo nome (se deve essere rinominato)")
-    ore_settimanali: Optional[float] = Field(default=None, description="Nuove ore settimanali")
-    preferenze: Optional[str] = Field(default=None, description="Nuove preferenze")
+@tool
+async def modifica_utente(nome_utente: str, config: RunnableConfig, nuovo_nome: Optional[str] = None, ore_settimanali: Optional[float] = None, preferenze: Optional[str] = None) -> str:
+    """Aggiorna i dati generali di un utente esistente (incluso il cambio nome).
 
-@tool(args_schema=ModificaUtenteArgs)
-async def modifica_utente(nome_utente: str, config: RunnableConfig, nuovo_nome: str = None, ore_settimanali: float = None, preferenze: str = None) -> str:
-    """Aggiorna i dati generali di un utente esistente (incluso il cambio nome)."""
+    Args:
+        nome_utente: Nome esatto dell'utente da modificare.
+        nuovo_nome: Nuovo nome (se deve essere rinominato).
+        ore_settimanali: Nuove ore settimanali.
+        preferenze: Nuove preferenze.
+    """
     uid = config["configurable"]["user_id"]
-    col_utenti = await get_collection(f"utenti", uid)
+    col_utenti = await get_collection("utenti", uid)
     pattern = re.compile(f"^{re.escape(nome_utente)}$", re.IGNORECASE)
     
     update_doc = {}
@@ -120,7 +124,6 @@ async def modifica_utente(nome_utente: str, config: RunnableConfig, nuovo_nome: 
     if res.modified_count > 0:
         msg = f"✅ Utente aggiornato."
         if nuovo_nome:
-            # Propaga il nuovo nome a cascata in diari e programmazione
             col_sess = await get_collection("diario_sessioni", uid)
             await col_sess.update_many({"utente_id": {"$regex": pattern}}, {"$set": {"utente_id": nuovo_nome}})
             col_prog = await get_collection("programmazione", uid)
@@ -131,12 +134,13 @@ async def modifica_utente(nome_utente: str, config: RunnableConfig, nuovo_nome: 
         return msg
     return "⚠️ Utente non trovato o dati identici."
 
-class EliminaUtenteArgs(BaseModel):
-    nome_utente: str = Field(description="Nome esatto dell'utente da eliminare")
-
-@tool(args_schema=EliminaUtenteArgs)
+@tool
 async def elimina_utente(nome_utente: str, config: RunnableConfig) -> str:
-    """Elimina definitivamente un utente dal database e tutti i dati associati. ATTENZIONE: azione irreversibile."""
+    """Elimina definitivamente un utente dal database e tutti i dati associati. ATTENZIONE: azione irreversibile.
+
+    Args:
+        nome_utente: Nome esatto dell'utente da eliminare.
+    """
     uid = config["configurable"]["user_id"]
     col_utenti = await get_collection("utenti", uid)
     pattern = re.compile(f"^{re.escape(nome_utente)}$", re.IGNORECASE)
@@ -154,18 +158,19 @@ async def elimina_utente(nome_utente: str, config: RunnableConfig) -> str:
         return msg
     return "⚠️ Utente non trovato."
 
-class ModificaSessionePianificataArgs(BaseModel):
-    Data_Attuale: str = Field(description="Data attuale dell'appuntamento (YYYY-MM-DD)", pattern=r"^\d{4}-\d{2}-\d{2}$")
-    Ora_Inizio_Attuale: str = Field(description="Ora di inizio attuale (HH:MM)", pattern=r"^\d{2}:\d{2}$")
-    Utente: str = Field(description="Nome dell'utente")
-    Nuova_Data: Optional[str] = Field(default=None, description="Nuova data (YYYY-MM-DD)", pattern=r"^\d{4}-\d{2}-\d{2}$")
-    Nuova_Ora_Inizio: Optional[str] = Field(default=None, description="Nuovo orario inizio (HH:MM)", pattern=r"^\d{2}:\d{2}$")
-    Nuova_Ora_Fine: Optional[str] = Field(default=None, description="Nuovo orario fine (HH:MM)", pattern=r"^\d{2}:\d{2}$")
-    Nuovo_Luogo: Optional[str] = Field(default=None, description="Nuovo luogo")
+@tool
+async def modifica_sessione_pianificata(Data_Attuale: str, Ora_Inizio_Attuale: str, Utente: str, config: RunnableConfig, Nuova_Data: Optional[str] = None, Nuova_Ora_Inizio: Optional[str] = None, Nuova_Ora_Fine: Optional[str] = None, Nuovo_Luogo: Optional[str] = None) -> str:
+    """Modifica un appuntamento futuro già pianificato.
 
-@tool(args_schema=ModificaSessionePianificataArgs)
-async def modifica_sessione_pianificata(Data_Attuale: str, Ora_Inizio_Attuale: str, Utente: str, config: RunnableConfig, Nuova_Data: str = None, Nuova_Ora_Inizio: str = None, Nuova_Ora_Fine: str = None, Nuovo_Luogo: str = None) -> str:
-    """Modifica un appuntamento futuro già pianificato."""
+    Args:
+        Data_Attuale: Data attuale dell'appuntamento (YYYY-MM-DD).
+        Ora_Inizio_Attuale: Ora di inizio attuale (HH:MM).
+        Utente: Nome dell'utente.
+        Nuova_Data: Nuova data (YYYY-MM-DD).
+        Nuova_Ora_Inizio: Nuovo orario inizio (HH:MM).
+        Nuova_Ora_Fine: Nuovo orario fine (HH:MM).
+        Nuovo_Luogo: Nuovo luogo.
+    """
     uid = config["configurable"]["user_id"]
     col_prog = await get_collection("programmazione", uid)
     pattern = re.compile(f'^{re.escape(Utente)}$', re.IGNORECASE)
@@ -184,15 +189,16 @@ async def modifica_sessione_pianificata(Data_Attuale: str, Ora_Inizio_Attuale: s
         return "✅ Appuntamento modificato."
     return "⚠️ Appuntamento non trovato."
 
-class ModificaSessionePassataArgs(BaseModel):
-    id_sessione: str = Field(description="ID della sessione nel database")
-    Nuova_Data: Optional[str] = Field(default=None, description="Nuova data (YYYY-MM-DD)", pattern=r"^\d{4}-\d{2}-\d{2}$")
-    Nuove_Ore: Optional[float] = Field(default=None, description="Nuove ore")
-    Nuove_Attivita: Optional[str] = Field(default=None, description="Nuovo riassunto attività")
+@tool
+async def modifica_sessione_passata(id_sessione: str, config: RunnableConfig, Nuova_Data: Optional[str] = None, Nuove_Ore: Optional[float] = None, Nuove_Attivita: Optional[str] = None) -> str:
+    """Modifica una sessione già registrata nel diario.
 
-@tool(args_schema=ModificaSessionePassataArgs)
-async def modifica_sessione_passata(id_sessione: str, config: RunnableConfig, Nuova_Data: str = None, Nuove_Ore: float = None, Nuove_Attivita: str = None) -> str:
-    """Modifica una sessione già registrata nel diario."""
+    Args:
+        id_sessione: ID della sessione nel database.
+        Nuova_Data: Nuova data (YYYY-MM-DD).
+        Nuove_Ore: Nuove ore svolte.
+        Nuove_Attivita: Nuovo riassunto attività.
+    """
     uid = config["configurable"]["user_id"]
     col_sessioni = await get_collection("diario_sessioni", uid)
     
@@ -212,12 +218,13 @@ async def modifica_sessione_passata(id_sessione: str, config: RunnableConfig, Nu
     except Exception:
         return "⚠️ ID sessione non valido."
 
-class EliminaSessionePassataArgs(BaseModel):
-    id_sessione: str = Field(description="ID della sessione da eliminare")
-
-@tool(args_schema=EliminaSessionePassataArgs)
+@tool
 async def elimina_sessione_passata(id_sessione: str, config: RunnableConfig) -> str:
-    """Elimina definitivamente una sessione passata dal diario."""
+    """Elimina definitivamente una sessione passata dal diario.
+
+    Args:
+        id_sessione: ID della sessione da eliminare.
+    """
     uid = config["configurable"]["user_id"]
     col_sessioni = await get_collection("diario_sessioni", uid)
     
@@ -229,14 +236,15 @@ async def elimina_sessione_passata(id_sessione: str, config: RunnableConfig) -> 
     except Exception:
         return "⚠️ ID sessione non valido."
 
-class ModificaNotaUtenteArgs(BaseModel):
-    nome_utente: str = Field(description="Nome dell'utente")
-    id_nota: int = Field(description="ID della nota da modificare")
-    nuovo_testo: str = Field(description="Nuovo testo della nota")
-
-@tool(args_schema=ModificaNotaUtenteArgs)
+@tool
 async def modifica_nota_utente(nome_utente: str, id_nota: int, nuovo_testo: str, config: RunnableConfig) -> str:
-    """Modifica il testo di una nota episodica esistente."""
+    """Modifica il testo di una nota episodica esistente.
+
+    Args:
+        nome_utente: Nome dell'utente.
+        id_nota: ID della nota da modificare.
+        nuovo_testo: Nuovo testo della nota.
+    """
     uid = config["configurable"]["user_id"]
     col_utenti = await get_collection("utenti", uid)
     pattern = re.compile(f'^{re.escape(nome_utente)}$', re.IGNORECASE)
@@ -254,13 +262,14 @@ async def modifica_nota_utente(nome_utente: str, id_nota: int, nuovo_testo: str,
         return f"✅ Nota {id_nota} aggiornata."
     return f"⚠️ Nota con ID {id_nota} non trovata."
 
-class EliminaNotaUtenteArgs(BaseModel):
-    nome_utente: str = Field(description="Nome dell'utente")
-    id_nota: int = Field(description="ID della nota da eliminare")
-
-@tool(args_schema=EliminaNotaUtenteArgs)
+@tool
 async def elimina_nota_utente(nome_utente: str, id_nota: int, config: RunnableConfig) -> str:
-    """Elimina una nota episodica di un utente."""
+    """Elimina una nota episodica di un utente.
+
+    Args:
+        nome_utente: Nome dell'utente.
+        id_nota: ID della nota da eliminare.
+    """
     uid = config["configurable"]["user_id"]
     col_utenti = await get_collection("utenti", uid)
     pattern = re.compile(f'^{re.escape(nome_utente)}$', re.IGNORECASE)

@@ -1,18 +1,18 @@
 import re
 from typing import Optional
 from langchain_core.tools import tool
-from pydantic import BaseModel, Field
 from langchain_core.runnables import RunnableConfig
 from database.connection import get_collection
 
-class CercaUtentiArgs(BaseModel):
-    query: str = Field(description="Nome o parte del nome dell'utente da cercare")
-
-@tool(args_schema=CercaUtentiArgs)
+@tool
 async def cerca_utenti(query: str, config: RunnableConfig) -> str:
-    """Cerca nel database il nome completo di un utente. Restituisce anche il suo ID e la lista delle note episodiche con i relativi ID."""
+    """Cerca nel database il nome completo di un utente. Restituisce anche il suo ID e la lista delle note episodiche con i relativi ID.
+
+    Args:
+        query: Nome o parte del nome dell'utente da cercare.
+    """
     uid = config["configurable"]["user_id"]
-    col_utenti = await get_collection(f"utenti", uid)
+    col_utenti = await get_collection("utenti", uid)
     pattern = re.compile(re.escape(query), re.IGNORECASE)
     cursor = col_utenti.find({"nome": {"$regex": pattern}})
     utenti = await cursor.to_list(length=10)
@@ -34,15 +34,16 @@ async def cerca_utenti(query: str, config: RunnableConfig) -> str:
             risposta += f"  NOTE EPISODICHE: Nessuna.\n"
     return risposta
 
-class LeggiStoricoSessioniArgs(BaseModel):
-    utente: str = Field(description="Nome dell'utente")
-    limite: int = Field(default=5, description="Numero massimo di sessioni da recuperare")
+@tool
+async def leggi_storico_sessioni(utente: str, config: RunnableConfig, limite: int = 5) -> str:
+    """Legge le sessioni passate di un utente per ricavare contesto. Restituisce anche l'id di ogni sessione per eventuali modifiche.
 
-@tool(args_schema=LeggiStoricoSessioniArgs)
-async def leggi_storico_sessioni(utente: str, limite: int, config: RunnableConfig) -> str:
-    """Legge le sessioni passate di un utente per ricavare contesto. Restituisce anche l'id di ogni sessione per eventuali modifiche."""
+    Args:
+        utente: Nome dell'utente.
+        limite: Numero massimo di sessioni da recuperare (default 5).
+    """
     uid = config["configurable"]["user_id"]
-    col_sessioni = await get_collection(f"diario_sessioni", uid)
+    col_sessioni = await get_collection("diario_sessioni", uid)
     pattern = re.compile(f'^{re.escape(utente)}$', re.IGNORECASE)
     cursor = col_sessioni.find({"utente_id": {"$regex": pattern}}).sort("data", -1).limit(limite)
     sessioni = await cursor.to_list(length=limite)
@@ -55,15 +56,16 @@ async def leggi_storico_sessioni(utente: str, limite: int, config: RunnableConfi
         risposta += f"-[ID: {s['_id']}] DATA: {s.get('data')} | ORE: {s.get('ore_svolte')} | TESTO: {s.get('testo_riassunto')}\n"
     return risposta
 
-class LeggiAgendaArgs(BaseModel):
-    data_inizio: str = Field(description="Data inizio ricerca in formato YYYY-MM-DD", pattern=r"^\d{4}-\d{2}-\d{2}$")
-    data_fine: Optional[str] = Field(default=None, description="Data fine ricerca in formato YYYY-MM-DD (opzionale)", pattern=r"^\d{4}-\d{2}-\d{2}$")
+@tool
+async def leggi_agenda(data_inizio: str, config: RunnableConfig, data_fine: Optional[str] = None) -> str:
+    """Legge gli appuntamenti pianificati nel futuro.
 
-@tool(args_schema=LeggiAgendaArgs)
-async def leggi_agenda(data_inizio: str, config: RunnableConfig, data_fine: str = None) -> str:
-    """Legge gli appuntamenti pianificati nel futuro."""
+    Args:
+        data_inizio: Data inizio ricerca in formato YYYY-MM-DD.
+        data_fine: Data fine ricerca in formato YYYY-MM-DD (opzionale).
+    """
     uid = config["configurable"]["user_id"]
-    col_prog = await get_collection(f"programmazione", uid)
+    col_prog = await get_collection("programmazione", uid)
     query = {"data": {"$gte": data_inizio}}
     if data_fine:
         query["data"]["$lte"] = data_fine
@@ -79,15 +81,16 @@ async def leggi_agenda(data_inizio: str, config: RunnableConfig, data_fine: str 
         risposta += f"- {a.get('data')} | {a.get('ora_inizio')}-{a.get('ora_fine')} | {a.get('utente_id')} ({a.get('luogo')})\n"
     return risposta
 
-class LeggiDiariBordoArgs(BaseModel):
-    utente: str = Field(description="Nome dell'utente")
-    limite: int = Field(default=3, description="Numero massimo di diari da recuperare")
+@tool
+async def leggi_diari_bordo(utente: str, config: RunnableConfig, limite: int = 3) -> str:
+    """Legge i diari di bordo completi (dettagliati) passati di un utente. Restituisce anche l'ID per eventuali modifiche o eliminazioni.
 
-@tool(args_schema=LeggiDiariBordoArgs)
-async def leggi_diari_bordo(utente: str, limite: int, config: RunnableConfig) -> str:
-    """Legge i diari di bordo completi (dettagliati) passati di un utente. Restituisce anche l'ID per eventuali modifiche o eliminazioni."""
+    Args:
+        utente: Nome dell'utente.
+        limite: Numero massimo di diari da recuperare (default 3).
+    """
     uid = config["configurable"]["user_id"]
-    col_diari = await get_collection(f"diari_bordo", uid)
+    col_diari = await get_collection("diari_bordo", uid)
     pattern = re.compile(f'^{re.escape(utente)}$', re.IGNORECASE)
     cursor = col_diari.find({"utente": {"$regex": pattern}}).sort("data", -1).limit(limite)
     diari = await cursor.to_list(length=limite)
