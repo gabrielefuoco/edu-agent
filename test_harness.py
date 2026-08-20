@@ -84,7 +84,7 @@ async def main():
     await process_ore(msg3, state)
     
     # 4. Test: Free Chat (Tool Calling)
-    print("\n--- TEST: Chat Libera (Mistral Tool Calling) ---", flush=True)
+    print("\n--- TEST: Chat Libera (OpenRouter Tool Calling) ---", flush=True)
     chat_msg = FakeMessage("Oggi ho fatto 2 ore con UtenteDiTest123 in biblioteca, ha letto 5 pagine in modo eccellente.")
     await chat_handler(chat_msg, state)
     
@@ -98,7 +98,7 @@ async def main():
         cbq = FakeCallbackQuery(data="confirm_tool")
         await confirm_tool_call(cbq, state)
     else:
-        print("❌ [TEST FAIL] Nessun tool chiamato da Mistral.", flush=True)
+        print("❌ [TEST FAIL] Nessun tool chiamato da OpenRouter.", flush=True)
 
     # 6. Test: /oggi
     print("\n--- TEST: /oggi ---", flush=True)

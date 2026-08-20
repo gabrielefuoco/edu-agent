@@ -6,6 +6,7 @@ import os
 
 # --- Setup Global Env Vars for Imports ---
 os.environ["GROQ_API_KEY"] = "mock_key"
+os.environ["OPENROUTER_API_KEY"] = "mock_key"
 os.environ["MONGODB_URI"] = "mongodb://localhost"
 os.environ["TELEGRAM_BOT_TOKEN"] = "123:abc"
 
@@ -17,8 +18,9 @@ class FakeUser:
         self.first_name = "UserTest"
 
 class FakeChat:
-    def __init__(self, chat_id=12345):
+    def __init__(self, chat_id=12345, type="supergroup"):
         self.id = chat_id
+        self.type = type
 
 class FakeBot:
     async def send_message(self, chat_id, text, **kwargs):
@@ -39,12 +41,15 @@ class FakeMessage:
         
     async def reply(self, text, **kwargs):
         self.replies.append({"text": text, "kwargs": kwargs})
+        return self
         
     async def answer(self, text, **kwargs):
         self.replies.append({"text": text, "kwargs": kwargs})
+        return self
         
     async def edit_text(self, text, **kwargs):
         self.replies.append({"text": text, "kwargs": kwargs})
+        return self
 
 class FakeCallbackQuery:
     def __init__(self, data, message: FakeMessage):
@@ -75,6 +80,17 @@ def mock_checkpointer(monkeypatch):
         return MemorySaver()
     monkeypatch.setattr("database.connection.get_checkpointer", mock_get_checkpointer)
 
+@pytest.fixture(autouse=True)
+def mock_group_config(monkeypatch):
+    async def mock_get_group_config(group_id):
+        return {
+            "group_id": group_id,
+            "segreteria_id": None,
+            "diario_id": 200,
+            "owner_id": "12345"
+        }
+    monkeypatch.setattr("bot.handlers.router.get_group_config", mock_get_group_config)
+
 # --- Mock LLM ---
 
 mock_llm_responses = []
@@ -95,12 +111,14 @@ class MockChatModel:
 
 @pytest.fixture(autouse=True)
 def mock_llm(monkeypatch):
-    monkeypatch.setattr("agents.factory.ChatMistralAI", MockChatModel)
+    monkeypatch.setattr("agents.factory.ChatOpenAI", MockChatModel)
+    monkeypatch.setattr("services.ai_service.ChatOpenAI", MockChatModel)
     responses.clear()
 
 @pytest.fixture(autouse=True)
 def mock_env(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "test_key")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test_key")
     monkeypatch.setenv("MONGODB_URI", "mongodb://localhost")
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
 

@@ -35,14 +35,14 @@ async def run_test():
     
     while loop_count < MAX_LOOP:
         loop_count += 1
-        print(f"\n[Iterazione {loop_count}] Chiamata a Mistral...")
+        print(f"\n[Iterazione {loop_count}] Chiamata a OpenRouter...")
         bot_msg, tool_calls = await chat_with_agent(messages)
         
         if not tool_calls:
-            print("[Mistral Output Testo]:", bot_msg.content)
+            print("[OpenRouter Output Testo]:", bot_msg.content)
             break
             
-        print(f"[Mistral richiede {len(tool_calls)} Tool Calls]")
+        print(f"[OpenRouter richiede {len(tool_calls)} Tool Calls]")
         
         tc_dicts = [{"id": tc.id, "function": {"name": tc.function.name, "arguments": tc.function.arguments}} for tc in tool_calls]
         messages.append({"role": "assistant", "content": bot_msg.content or "", "tool_calls": tc_dicts})

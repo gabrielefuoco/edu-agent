@@ -46,7 +46,7 @@ async def test_write_tool_interrupt_and_confirm(fake_msg_factory, mock_db):
     await confirm_tools(cb)
     
     # Verifica che il tool abbia scritto nel database finto
-    col = mock_db["edu_agent_default"]["diario_sessioni"]
+    col = mock_db["edu_agent_12345"]["diario_sessioni"]
     docs = await col.find().to_list(10)
     assert len(docs) == 1
     assert docs[0]["utente_id"] == "Mario Rossi"

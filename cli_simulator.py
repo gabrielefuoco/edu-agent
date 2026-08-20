@@ -28,7 +28,7 @@ async def main():
         messages.append({"role": "user", "content": user_text})
         
         # Simuliamo il pensiero del bot
-        print("[BOT] 💭 (Analisi di Mistral in corso...)", flush=True)
+        print("[BOT] 💭 (Analisi OpenRouter in corso...)", flush=True)
         bot_msg, tool_calls = await chat_with_agent(messages)
         
         if tool_calls:

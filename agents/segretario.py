@@ -1,3 +1,4 @@
+import os
 from agents.factory import create_agent
 from agents.prompts import build_segretario_prompt
 from tools.read_tools import cerca_utenti, leggi_storico_sessioni, leggi_agenda
@@ -21,7 +22,7 @@ def create_segretario(checkpointer):
     
     return create_agent(
         agent_name="segretario",
-        model_name="mistral-small-latest",
+        model_name=os.getenv("OPENROUTER_MODEL", "qwen/qwen3.7-flash"),
         system_prompt_builder=build_segretario_prompt,
         tools=tools,
         checkpointer=checkpointer,

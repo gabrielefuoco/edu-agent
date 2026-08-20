@@ -1,10 +1,19 @@
 import os
 from groq import AsyncGroq
-from langchain_mistralai import ChatMistralAI
+from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
 
 groq_client = AsyncGroq(api_key=os.getenv("GROQ_API_KEY"))
-mistral_llm = ChatMistralAI(model="mistral-large-latest", temperature=0)
+llm = ChatOpenAI(
+    model=os.getenv("OPENROUTER_MODEL", "qwen/qwen3.7-flash"),
+    api_key=os.getenv("OPENROUTER_API_KEY"),
+    base_url="https://openrouter.ai/api/v1",
+    temperature=0,
+    default_headers={
+        "HTTP-Referer": "https://github.com/gabrielefuoco/edu-agent",
+        "X-Title": "EduAgent",
+    }
+)
 
 async def transcribe_audio(file_path: str, known_names: list[str] = None) -> str:
     """Trascrive audio con Groq Whisper, iniettando nomi noti come contesto."""
@@ -39,6 +48,6 @@ async def summarize_progress(history_texts: list[str], user_name: str) -> str:
         f"Diari:\n{combined_text}"
     )
     
-    response = await mistral_llm.ainvoke([HumanMessage(content=prompt)])
+    response = await llm.ainvoke([HumanMessage(content=prompt)])
     return response.content
 

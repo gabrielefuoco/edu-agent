@@ -1,7 +1,8 @@
+import os
 import time
 from langgraph.graph import StateGraph, END
 from langgraph.prebuilt import ToolNode
-from langchain_mistralai import ChatMistralAI
+from langchain_openai import ChatOpenAI
 from agents.state import AgentState
 from agents.rate_limiter import InMemoryRateLimiter
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
@@ -23,7 +24,16 @@ def create_agent(
 ) -> dict:
     """Factory to create a LangGraph agent with specific tools and configuration."""
     
-    llm = ChatMistralAI(model=model_name, temperature=0)
+    llm = ChatOpenAI(
+        model=model_name,
+        api_key=os.getenv("OPENROUTER_API_KEY"),
+        base_url="https://openrouter.ai/api/v1",
+        temperature=0,
+        default_headers={
+            "HTTP-Referer": "https://github.com/gabrielefuoco/edu-agent",
+            "X-Title": "EduAgent",
+        }
+    )
     llm_with_tools = llm.bind_tools(tools) if tools else llm
 
     read_names = set(read_tool_names or [])

@@ -17,7 +17,7 @@ async def test_registra_sessione_tool(mock_db):
     
     assert "registrata" in res
     
-    col = mock_db["edu_agent_default"]["diario_sessioni"]
+    col = mock_db["edu_agent_12345"]["diario_sessioni"]
     docs = await col.find().to_list(10)
     assert len(docs) == 1
     assert docs[0]["utente_id"] == "Luigi"
@@ -33,7 +33,7 @@ async def test_crea_utente_duplicate(mock_db):
     res = await crea_utente.ainvoke({"nome": "Mario Rossi", "ore_settimanali": 5}, config=config)
     assert "esiste già" in res
     
-    col = mock_db["edu_agent_default"]["utenti"]
+    col = mock_db["edu_agent_12345"]["utenti"]
     count = await col.count_documents({})
     assert count == 1 # Non deve averlo duplicato
 
