@@ -2,13 +2,9 @@ import os
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
 from bot.middlewares import current_user_id
-# from langgraph.checkpoint.mongodb import MongoDBSaver
-
 load_dotenv()
 
-from config import settings
-
-MONGO_URI = settings.MONGODB_URI
+MONGO_URI = os.getenv("MONGODB_URI")
 client = AsyncIOMotorClient(MONGO_URI) if MONGO_URI else None
 
 async def get_db(uid: str = None):
