@@ -2,6 +2,17 @@
 
 ![edu-agent](logo.png)
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/LangGraph-1C3C3C?style=for-the-badge&amp;logo=langgraph&amp;logoColor=white" alt="LangGraph" />
+  <img src="https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&amp;logo=mongodb&amp;logoColor=white" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/Whisper-412991?style=for-the-badge" alt="Whisper" /><br/>
+  <img src="https://img.shields.io/badge/LangChain-1C3C3C?style=flat-square&amp;logo=langchain&amp;logoColor=white" alt="LangChain" />
+  <img src="https://img.shields.io/badge/Telegram%20Bot%20API-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="Telegram Bot API" />
+  <img src="https://img.shields.io/badge/aiogram-2AABEE?style=flat-square" alt="aiogram" />
+  <img src="https://img.shields.io/badge/Pytest-0A9EDC?style=flat-square&amp;logo=pytest&amp;logoColor=white" alt="Pytest" />
+</p>
+
 **Assistente multi-agente per operatori educativi**, costruito su LangGraph e sul framework per bot Telegram **aiogram**.
 
 edu-agent aiuta un operatore educativo a gestire la parte operativa del lavoro con due agenti stateful complementari che condividono agenda, registro utenti e note per utente: uno tiene la segreteria, l'altro tiene il diario. Tutto ciò che un modello propone e che modificherebbe dei dati aspetta l'approvazione dell'operatore prima di accadere.
