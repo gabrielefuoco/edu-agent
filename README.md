@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/LangGraph-1C3C3C?style=for-the-badge&amp;logo=langgraph&amp;logoColor=white" alt="LangGraph" />
   <img src="https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&amp;logo=mongodb&amp;logoColor=white" alt="MongoDB" />
   <img src="https://img.shields.io/badge/Whisper-412991?style=for-the-badge" alt="Whisper" /><br/>
+  <img src="https://img.shields.io/badge/LangChain-1C3C3C?style=flat-square&amp;logo=langchain&amp;logoColor=white" alt="LangChain" />
   <img src="https://img.shields.io/badge/Telegram%20Bot%20API-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="Telegram Bot API" />
   <img src="https://img.shields.io/badge/aiogram-2AABEE?style=flat-square" alt="aiogram" />
   <img src="https://img.shields.io/badge/Pytest-0A9EDC?style=flat-square&amp;logo=pytest&amp;logoColor=white" alt="Pytest" />
