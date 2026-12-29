@@ -2,6 +2,16 @@
 
 ![edu-agent](logo.png)
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/LangGraph-1C3C3C?style=for-the-badge&amp;logo=langgraph&amp;logoColor=white" alt="LangGraph" />
+  <img src="https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&amp;logo=mongodb&amp;logoColor=white" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/Whisper-412991?style=for-the-badge" alt="Whisper" /><br/>
+  <img src="https://img.shields.io/badge/Telegram%20Bot%20API-26A5E4?style=flat-square&amp;logo=telegram&amp;logoColor=white" alt="Telegram Bot API" />
+  <img src="https://img.shields.io/badge/aiogram-2AABEE?style=flat-square" alt="aiogram" />
+  <img src="https://img.shields.io/badge/Pytest-0A9EDC?style=flat-square&amp;logo=pytest&amp;logoColor=white" alt="Pytest" />
+</p>
+
 **Multi-agent assistant for educational operators**, built on LangGraph and the Telegram Bot framework **aiogram**.
 
 edu-agent helps an educator run the operational side of the job through two complementary stateful agents that share an agenda, a user registry and per-user notes: one keeps the office, the other keeps the journal. Everything a model proposes that would change data waits for the operator's approval before it happens.
